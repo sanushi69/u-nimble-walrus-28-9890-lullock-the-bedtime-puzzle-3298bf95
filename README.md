@@ -1,33 +1,40 @@
-[![make.fun · u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95?utm_source=github&utm_medium=readme&utm_campaign=u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
-[![rank](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/sanushi69/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/rank.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
-[![reward](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/sanushi69/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/reward.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95?utm_source=github&utm_medium=readme&utm_campaign=u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+[![make.fun](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95.svg)](https://make.fun/competitions/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+[![rank](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/sanushi69/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/rank.svg)](https://make.fun/competitions/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+[![reward](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/sanushi69/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/reward.svg)](https://make.fun/competitions/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
 
-# Lullock — the little brass music box
+# Lullock — the slow mobile
 
-A complete, original, playable bedtime puzzle web app, built for the [make.fun bounty “Lullock: the bedtime puzzle that dims you to sleep”](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95) ($2, deadline 30 November 2026).
+An entry for [Lullock: the bedtime puzzle that dims you to sleep](https://make.fun/competitions/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95) on make.fun.
 
-One session is one slow rotating puzzle: turn the brass cylinder of a little music box, pin by pin, to settle each note of a lullaby. With every settled note the lamplit room dims a little and the sound quiets a little, and when the last note has settled the session closes on a short breathing cue — four slow breaths, in for four seconds, out for six — then “sleep well”. There is no score, no timer, no fail state and no fast action.
+A wooden nursery mobile hangs above a crib. Drag slowly to turn it — or
+nudge it with the arrow keys — and let each of its eight wooden shapes
+(moon, star, cloud, owl, fish, bird, leaf, bell) drift into its own shadow
+on the wall. A shape only settles when the mobile is turning slowly; rushing
+past a shadow does nothing. Every settled shape dims the room one step and
+quiets the lullaby one step. When all eight have found their shadows, the
+mobile fades and a short breathing cue closes the session: breathe in for
+four slow seconds, breathe out for six, three breaths, then good night.
 
-## How to open it
+No score, no timer, no fail state, no fast action — a calm wind-down for an
+adult who plays to switch off.
 
-Serve `game/` with any static HTTP server and open `game/index.html` in desktop Chrome. No install, no network:
+## Play
 
-```sh
-node serve.ts
-# then open http://localhost:8080
-```
+Serve `game/` with any static server and open `index.html` in desktop
+Chrome. Everything is offline: no build step, no network, the lullaby is
+synthesised with WebAudio (it starts on your first touch).
 
-Drag slowly to turn the cylinder, or use the arrow keys. A pin settles only when it rests gently on the comb — turn too fast and it slips past, so turn back slowly.
+## Files
 
-## Layout
-
-- `game/src/config.js` — tuning and palette
-- `game/src/tune.js` — the lullaby's notes and progress
-- `game/src/cylinder.js` — the slow rotating cylinder and its detents
-- `game/src/dimming.js` — the room's light and the sound's volume
-- `game/src/audio.js` — soft plucked notes and the low pad (WebAudio, local only)
+- `game/index.html` — the page
+- `game/src/config.js` — shapes, shadow angles, timings, palette
+- `game/src/shapes.js` — the eight wooden shapes, drawn by hand
+- `game/src/mobile.js` — the rotating ring and the settling rules
+- `game/src/audio.js` — the original lullaby, synthesised, no sound files
 - `game/src/breath.js` — the closing breathing cue
+- `game/src/render.js` — the nursery, the shadows, the dimming
 - `game/src/input.js` — drag and arrow-key turning
-- `game/src/render.js` — drawing the room, the music box and the breathing circle
-- `game/src/shots.js` — the screenshot scenes (`?shot=start|turning|dimmed|breath`)
-- `game/src/main.js` — boots the session and runs the game loop
+- `game/src/shots.js` — screenshot presets (`?shot=start|play|end`)
+- `game/src/main.js` — the session loop
+- `main.ts` — hands the game in (copies `game/` and `screenshots/`, writes `dossier.json`)
+- `screenshots/` — three real renders: the start, the room half dimmed, the breathing cue

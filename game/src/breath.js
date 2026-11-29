@@ -1,64 +1,55 @@
-// The closing breathing cue: after the last note, a short hush, then slow
-// breaths — in for four seconds, out for six — four times, then sleep well.
-// The circle grows as the player breathes in and shrinks as they breathe out.
-import { BREATH_COUNT, BREATH_DELAY_SECONDS, BREATH_IN_SECONDS, BREATH_OUT_SECONDS } from './config.js';
+// The closing breathing cue: after the last shape settles, the mobile fades
+// and a single soft circle breathes with the player — in for four slow
+// seconds, out for six — three breaths, then good night. No counting, no
+// score, just the cue.
 
-export const BREATH_HUSH = 'hush';
-export const BREATH_IN = 'in';
-export const BREATH_OUT = 'out';
-export const BREATH_DONE = 'done';
+import { BREATH_IN_S, BREATH_OUT_S, BREATH_COUNT } from './config.js';
 
-/** A fresh breathing cue: still in its hush, before the first breath. */
-export function freshBreath() {
-  return { phase: BREATH_HUSH, elapsed: 0, breath: 0 };
-}
-
-/** Advance the cue by `dt` seconds; returns the phase it is in now. */
-export function stepBreath(breath, dt) {
-  breath.elapsed += dt;
-  if (breath.phase === BREATH_HUSH) {
-    if (breath.elapsed >= BREATH_DELAY_SECONDS) {
-      breath.phase = BREATH_IN;
-      breath.elapsed = 0;
-      breath.breath = 1;
-    }
-    return breath.phase;
+export class BreathingCue {
+  constructor() {
+    this.active = false;
+    this.phaseTime = 0; // seconds inside the current breath phase
+    this.breath = 0; // breaths finished
+    this.finished = false;
   }
-  if (breath.phase === BREATH_IN) {
-    if (breath.elapsed >= BREATH_IN_SECONDS) {
-      breath.phase = BREATH_OUT;
-      breath.elapsed = 0;
-    }
-    return breath.phase;
-  }
-  if (breath.phase === BREATH_OUT) {
-    if (breath.elapsed >= BREATH_OUT_SECONDS) {
-      if (breath.breath >= BREATH_COUNT) {
-        breath.phase = BREATH_DONE;
-        breath.elapsed = 0;
-      } else {
-        breath.breath += 1;
-        breath.phase = BREATH_IN;
-        breath.elapsed = 0;
-      }
-    }
-    return breath.phase;
-  }
-  return breath.phase;
-}
 
-/** How full the breath circle is, 0 (empty) to 1 (full), for the current phase. */
-export function breathFullness(breath) {
-  if (breath.phase === BREATH_HUSH) return 0.12;
-  if (breath.phase === BREATH_IN) return 0.12 + 0.88 * (breath.elapsed / BREATH_IN_SECONDS);
-  if (breath.phase === BREATH_OUT) return 1 - 0.88 * (breath.elapsed / BREATH_OUT_SECONDS);
-  return 0.12;
-}
+  begin() {
+    this.active = true;
+    this.phaseTime = 0;
+    this.breath = 0;
+    this.finished = false;
+  }
 
-/** The words the cue shows right now: breathe in, breathe out, or sleep well. */
-export function breathWords(breath) {
-  if (breath.phase === BREATH_HUSH) return 'the tune is done…';
-  if (breath.phase === BREATH_IN) return 'breathe in…';
-  if (breath.phase === BREATH_OUT) return 'breathe out…';
-  return 'sleep well';
+  get phase() {
+    if (!this.active) return 'idle';
+    if (this.finished) return 'goodnight';
+    return this.breath % 2 === 0 ? 'in' : 'out';
+  }
+
+  // 0..1: how far the circle has grown in the current phase.
+  get progress() {
+    if (!this.active) return 0;
+    if (this.finished) return 0;
+    const dur = this.phase === 'in' ? BREATH_IN_S : BREATH_OUT_S;
+    return Math.min(1, this.phaseTime / dur);
+  }
+
+  update(dt) {
+    if (!this.active || this.finished) return;
+    this.phaseTime += dt;
+    const dur = this.phase === 'in' ? BREATH_IN_S : BREATH_OUT_S;
+    if (this.phaseTime >= dur) {
+      this.phaseTime = 0;
+      this.breath += 1;
+      if (this.breath >= BREATH_COUNT * 2) this.finished = true;
+    }
+  }
+
+  // For screenshots: jump straight to a chosen moment of the cue.
+  setState(phase, progress) {
+    this.active = true;
+    this.finished = false;
+    this.breath = phase === 'in' ? 0 : 1;
+    this.phaseTime = progress * (phase === 'in' ? BREATH_IN_S : BREATH_OUT_S);
+  }
 }

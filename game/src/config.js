@@ -1,64 +1,71 @@
-// Tuning and palette for Lullock: one slow music-box session.
-// Everything here is a calm constant: nothing moves fast, nothing flashes.
-export const VIEW = { width: 1280, height: 800 };
+// Lullock: the slow mobile — one calm session.
+// The player turns a wooden nursery mobile, slowly, and lets each of its eight
+// shapes find its own shadow on the wall. Every settled shape dims the room a
+// step and quiets the lullaby a step. When all eight have settled, a short
+// breathing cue closes the session. No score, no timer, no fail state.
 
-// The lullaby: eight gentle notes, an original little falling phrase.
-// Frequencies in Hz (C major, soft and low so the plucks stay warm).
-export const TUNE = [
-  { name: 'C', freq: 261.63 },
-  { name: 'E', freq: 329.63 },
-  { name: 'G', freq: 392.0 },
-  { name: 'E', freq: 329.63 },
-  { name: 'A', freq: 440.0 },
-  { name: 'G', freq: 392.0 },
-  { name: 'E', freq: 329.63 },
-  { name: 'C', freq: 261.63 },
+export const CANVAS_W = 1280;
+export const CANVAS_H = 720;
+
+// The mobile hangs from this point; the wall-shadow ring shares its centre.
+export const HUB_X = 640;
+export const HUB_Y = 330;
+export const MOBILE_R = 170; // radius of the ring the shapes hang from
+export const SHADOW_R = 225; // radius of the shadow silhouettes on the wall
+
+// Eight wooden shapes, hung 45 degrees apart around the mobile ring.
+export const SHAPES = [
+  { id: 'moon',  label: 'moon',  phi: 0 },
+  { id: 'star',  label: 'star',  phi: 45 },
+  { id: 'cloud', label: 'cloud', phi: 90 },
+  { id: 'owl',   label: 'owl',   phi: 135 },
+  { id: 'fish',  label: 'fish',  phi: 180 },
+  { id: 'bird',  label: 'bird',  phi: 225 },
+  { id: 'leaf',  label: 'leaf',  phi: 270 },
+  { id: 'bell',  label: 'bell',  phi: 315 },
 ];
-export const NOTE_COUNT = TUNE.length;
 
-// One full turn of the cylinder settles the whole tune: each pin sits
-// NOTE_STEP degrees from the next, and the comb line is at the top.
-export const NOTE_STEP_DEG = 360 / NOTE_COUNT;
+// The wall shadow each shape must find. Chosen so the rotation each shape needs
+// (psi - phi) is spread around the whole circle: no two shapes settle at the
+// same turn, and the player must keep turning, slowly, to find them all.
+export const SHADOW_ANGLE = {
+  moon: 35, star: 105, cloud: 195, owl: 285,
+  fish: 20, bird: 130, leaf: 200, bell: 290,
+};
 
-// The cylinder never hurries: the fastest a drag or a held key can turn it.
-export const MAX_TURN_DEG_PER_SEC = 42;
-// Within this many degrees of a pin the cylinder eases into its detent.
-export const DETENT_WINDOW_DEG = 7;
-// The cylinder only settles a note while it is turning this slowly.
-export const SETTLE_MAX_DEG_PER_SEC = 12;
+export const SETTLE_TOLERANCE_DEG = 6; // how close a shape must be to settle
+export const SETTLE_MAX_SPEED_DEG = 9; // turn slower than this or it slips past
+export const DRAG_DEG_PER_PX = 0.22; // one slow drag across the screen ~ one turn
+export const FRICTION = 0.94; // the arm glides, then rests
+export const KEY_NUDGE_DEG = 1.6; // one arrow-key press
 
-// Light and sound fade with the settled notes: bright and full at the
-// start, nearly dark and nearly silent by the last note. Never a jump.
-export const LIGHT_START = 1.0;
-export const LIGHT_END = 0.16;
-export const VOLUME_START = 1.0;
-export const VOLUME_END = 0.12;
-// How quickly the room catches up to its target light (per second).
-export const DIM_SMOOTHING = 0.55;
+// Dim and quiet: each settled shape takes the room one step darker and softer.
+export const DIM_PER_SHAPE = 0.062;
+export const DIM_MAX = 0.55;
+export const VOLUME_START = 0.42;
+export const VOLUME_PER_SHAPE = 0.045;
 
-// The closing breathing cue: four slow breaths, in for this long, out longer.
-export const BREATH_IN_SECONDS = 4;
-export const BREATH_OUT_SECONDS = 6;
-export const BREATH_COUNT = 4;
-// A short hush between the last note and the first breath.
-export const BREATH_DELAY_SECONDS = 1.6;
+// The breathing cue: slow breaths in and out, three of them, then good night.
+export const BREATH_IN_S = 4;
+export const BREATH_OUT_S = 6;
+export const BREATH_COUNT = 3;
 
-// Warm brass, cream paper and deep plum dusk: low contrast, readable dark.
-export const PALETTE = {
-  wallTop: '#f3e6d4',
-  wallBottom: '#e8cdb4',
-  wallTopDark: '#2c2138',
-  wallBottomDark: '#191224',
-  wood: '#8a5a3b',
-  woodDark: '#5f3a26',
-  brass: '#c9a35c',
-  brassBright: '#e8cd8f',
-  brassDark: '#8a6d33',
-  paper: '#f7efdd',
-  ink: '#4a3a52',
-  inkSoft: '#7a6880',
-  lampGlow: '#ffdf9e',
-  star: '#f7ead0',
-  breathCircle: '#cdb9e6',
-  breathText: '#e9ddf5',
+// Soft, low-contrast dusk palette that stays readable as it darkens.
+export const COLORS = {
+  wallTop: '#e8dcc8',
+  wallBottom: '#cdbfa6',
+  windowNight: '#2e3a55',
+  moon: '#f2e6c4',
+  wood: '#8a6b4a',
+  woodDark: '#6b4f36',
+  string: '#a08a6a',
+  shapeFill: '#f0e2c0',
+  shapeEdge: '#7a5c3e',
+  shadow: '#8d7c62',
+  shadowNear: '#b39a72',
+  glow: '#ffe9a8',
+  text: '#4a3b2c',
+  textSoft: '#6d5b44',
+  cribWood: '#7d5f42',
+  blanket: '#9db3a0',
 };

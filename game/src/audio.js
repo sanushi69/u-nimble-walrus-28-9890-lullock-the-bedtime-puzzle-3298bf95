@@ -1,66 +1,96 @@
-// Soft sound, made in the browser and nowhere else: a plucked note for
-// each settled pin, and a low warm pad that hums under the tune and quiets
-// as the room dims. No sound files, no network, and nothing starts until
-// the player first touches the game, as browsers require.
-import { VOLUME_START } from './config.js';
+// The lullaby: a slow original melody played on soft sine tones, generated
+// with WebAudio — no sound files. It starts only after the player's first
+// touch, and it quiets a step every time a shape settles. Nothing here is
+// sudden: notes fade in and out, and the volume only ever moves downwards.
 
-/** A fresh sound board: no audio context yet, the pad not yet humming. */
-export function freshAudio() {
-  return { context: null, master: null, pad: null, padGain: null, started: false };
-}
+// An original lullaby in C major, one slow note a bar, no repeats of any
+// known tune.
+const MELODY = [
+  523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 0,
+  440.0, 523.25, 587.33, 659.25, 587.33, 523.25, 440.0, 0,
+  523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25,
+  587.33, 523.25, 440.0, 392.0, 440.0, 0, 0, 0,
+];
+const NOTE_S = 1.15; // a slow, unhurried bar
 
-/** Open the audio context on the player's first gesture and start the pad. */
-export function startAudio(audio) {
-  if (audio.started) return;
-  try {
-    const context = new (window.AudioContext || window.webkitAudioContext)();
-    const master = context.createGain();
-    master.gain.value = VOLUME_START * 0.5;
-    master.connect(context.destination);
-    // The pad: two low sines a fifth apart, barely there, like a held breath.
-    const padGain = context.createGain();
-    padGain.gain.value = 0.05;
-    padGain.connect(master);
-    for (const freq of [130.81, 196.0]) {
-      const osc = context.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      osc.connect(padGain);
-      osc.start();
-    }
-    audio.context = context;
-    audio.master = master;
-    audio.padGain = padGain;
-    audio.pad = true;
-    audio.started = true;
-  } catch {
-    // Silence is fine: the game is complete without sound.
-    audio.started = false;
+export class Lullaby {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.volume = 0;
+    this.targetVolume = 0;
+    this.noteIndex = 0;
+    this.nextNoteAt = 0;
+    this.started = false;
   }
-}
 
-/** Play one soft plucked note, the pin's own tone, then let it ring out. */
-export function pluckNote(audio, freq) {
-  if (!audio.started || audio.context === null) return;
-  const context = audio.context;
-  const osc = context.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.value = freq;
-  const gain = context.createGain();
-  const now = context.currentTime;
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.5, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-  osc.connect(gain);
-  gain.connect(audio.master);
-  osc.start(now);
-  osc.stop(now + 3);
-}
+  // Call from a user gesture: browsers only allow sound after one.
+  begin() {
+    if (this.started) return;
+    this.started = true;
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(this.ctx.destination);
+      this.nextNoteAt = this.ctx.currentTime + 0.2;
+    } catch {
+      this.ctx = null;
+    }
+  }
 
-/** Let the master volume and the pad follow the room's quieting. */
-export function setAudioVolume(audio, volume) {
-  if (!audio.started || audio.context === null || audio.master === null) return;
-  const now = audio.context.currentTime;
-  audio.master.gain.setTargetAtTime(0.5 * volume, now, 0.8);
-  if (audio.padGain !== null) audio.padGain.gain.setTargetAtTime(0.05 * volume, now, 0.8);
+  setVolume(v) {
+    this.targetVolume = v;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 1.5);
+    }
+  }
+
+  // One soft tone with a slow attack and a long, gentle release.
+  playNote(freq, when, dur) {
+    if (!this.ctx || freq === 0) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(0.5, when + 0.25);
+    gain.gain.setTargetAtTime(0, when + dur * 0.55, 0.5);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(when);
+    osc.stop(when + dur + 1.2);
+    // A faint octave shimmer above the note, much quieter.
+    const shimmer = this.ctx.createOscillator();
+    const shimmerGain = this.ctx.createGain();
+    shimmer.type = 'triangle';
+    shimmer.frequency.value = freq * 2;
+    shimmerGain.gain.setValueAtTime(0, when);
+    shimmerGain.gain.linearRampToValueAtTime(0.06, when + 0.3);
+    shimmerGain.gain.setTargetAtTime(0, when + dur * 0.5, 0.6);
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(this.master);
+    shimmer.start(when);
+    shimmer.stop(when + dur + 1.0);
+  }
+
+  // A soft two-note chime when a shape settles into its shadow.
+  settleChime() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.playNote(783.99, now, 1.4);
+    this.playNote(1046.5, now + 0.35, 1.8);
+  }
+
+  tick() {
+    if (!this.ctx || !this.started) return;
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    const now = this.ctx.currentTime;
+    while (this.nextNoteAt < now + 0.6) {
+      const freq = MELODY[this.noteIndex % MELODY.length];
+      this.playNote(freq, this.nextNoteAt, NOTE_S);
+      this.noteIndex += 1;
+      this.nextNoteAt += NOTE_S;
+    }
+  }
 }
